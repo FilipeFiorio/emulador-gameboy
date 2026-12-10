@@ -6,7 +6,7 @@
 # Requisitos:
 #   - G++ (C++20)
 #   - GNU Make
-#   - SDL2
+#   - SDL3
 #   - GDB (para depuração)
 #
 # Comandos:
@@ -18,7 +18,6 @@
 #   make DEBUG=1 run ROM=roms/test.gb Executa em modo Debug
 #   make clean                        Remove os arquivos gerados
 #   make cleanAndCompile              Limpa e compila novamente
-#   make -j$(nproc)                   Compila em paralelo (Linux)
 #
 # ==========================================
 
@@ -28,6 +27,10 @@ TARGET_EXEC := $(notdir $(CURDIR))
 
 SRC_DIR := src
 INC_DIR := include
+
+# ==========================================
+# Identificação da plataforma
+# ==========================================
 
 ifeq ($(OS),Windows_NT)
 
@@ -52,6 +55,10 @@ else
 
 endif
 
+# ==========================================
+# Configuração Debug / Release
+# ==========================================
+
 ifeq ($(DEBUG),1)
 
     BUILD_TYPE := debug
@@ -65,43 +72,54 @@ else
 endif
 
 BUILD_DIR := build/$(PLATFORM)/$(BUILD_TYPE)
-
 OBJ_DIR := $(BUILD_DIR)/obj
 
 TARGET := $(BUILD_DIR)/$(TARGET_EXEC)$(EXE_EXT)
 
-# Busca arquivos .cpp diretamente em src/.
+# ==========================================
+# Arquivos fonte
+# ==========================================
 
 SRCS := $(wildcard $(SRC_DIR)/*.cpp)
 
-# Gera os caminhos dos arquivos objeto.
-
 OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
+
+# ==========================================
+# SDL3
+# ==========================================
 
 PKG_CONFIG ?= pkg-config
 
-SDL2_PKG_OK := $(shell $(PKG_CONFIG) --exists sdl2 2>/dev/null && echo yes)
+SDL3_PKG_OK := $(shell $(PKG_CONFIG) --exists sdl3 2>/dev/null && echo yes)
 
-ifeq ($(SDL2_PKG_OK),yes)
+ifeq ($(SDL3_PKG_OK),yes)
 
-    SDL_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl2)
-    SDL_LIBS := $(shell $(PKG_CONFIG) --libs sdl2)
+    # SDL3 encontrada pelo pkg-config.
+
+    SDL_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl3)
+    SDL_LIBS := $(shell $(PKG_CONFIG) --libs sdl3)
 
 else ifeq ($(PLATFORM),windows)
 
-    # Instalação manual do SDL2 no Windows.
+    # Instalação manual da SDL3 no Windows.
 
-    SDL_CFLAGS := -I$(INC_DIR)/SDL2
-    SDL_LIBS := -Llib -lmingw32 -lSDL2main -lSDL2
+    SDL3_PATH ?= C:/Libraries/SDL3
+
+    SDL_CFLAGS := -I$(SDL3_PATH)/include
+    SDL_LIBS := -L$(SDL3_PATH)/lib -lSDL3
 
 else
 
-    # Instalação padrão do SDL2 no Linux.
+    # Instalação padrão da SDL3 no Linux.
 
     SDL_CFLAGS :=
-    SDL_LIBS := -lSDL2
+    SDL_LIBS := -lSDL3
 
 endif
+
+# ==========================================
+# Flags de compilação
+# ==========================================
 
 CPPFLAGS ?=
 CXXFLAGS ?=
@@ -120,6 +138,10 @@ PROJECT_CXXFLAGS := \
     $(BUILD_FLAGS)
 
 DEPFLAGS = -MMD -MP -MF $(@:.o=.d) -MT $@
+
+# ==========================================
+# Regras
+# ==========================================
 
 .PHONY: all compile run clean cleanAndCompile
 
@@ -150,10 +172,9 @@ $(TARGET): $(OBJS) | $(BUILD_DIR)
 	$(CXX) $(LDFLAGS) -o $@ $(OBJS) \
 	    $(LDLIBS) $(SDL_LIBS)
 
-
-# No Linux, utiliza X11 por padrão.
-# É possível sobrescrever com:
-# make run SDL_VIDEODRIVER=wayland
+# ==========================================
+# Execução
+# ==========================================
 
 ifeq ($(PLATFORM),linux)
 
@@ -169,13 +190,19 @@ endif
 run: $(TARGET)
 	$(SDL_ENV) ./$(TARGET) $(if $(strip $(ROM)),"$(ROM)")
 
+# ==========================================
+# Limpeza
+# ==========================================
+
 clean:
 	$(RM) -r "build/$(PLATFORM)"
 
-# Limpar e compilar novamente.
-
 cleanAndCompile: clean
 	$(MAKE) compile
+
+# ==========================================
+# Dependências
+# ==========================================
 
 DEPS := $(OBJS:.o=.d)
 

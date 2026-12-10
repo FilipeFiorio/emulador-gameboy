@@ -1,6 +1,6 @@
 
 # ==========================================
-# Game Boy Emulator - Makefile
+# Emulador de Game Boy - Makefile
 # ==========================================
 #
 # Requisitos:
@@ -10,23 +10,23 @@
 #   - GDB (para depuração)
 #
 # Comandos:
-#   make                              Compila e executa
-#   make compile                      Apenas compila
-#   make run                          Executa o emulador
-#   make run ROM=roms/test.gb         Executa uma ROM
-#   make DEBUG=1 compile              Compila em modo Debug
-#   make DEBUG=1 run ROM=roms/test.gb Executa em modo Debug
-#   make clean                        Remove os arquivos gerados
-#   make cleanAndCompile              Limpa e compila novamente
+#   make                                  Compila e executa
+#   make compilar                         Apenas compila
+#   make executar                         Executa o emulador
+#   make executar ROM=roms/teste.gb       Executa com o argumento de ROM
+#   make DEPURACAO=1 compilar             Compila em modo de depuração
+#   make DEPURACAO=1 executar             Executa em modo de depuração
+#   make limpar                           Remove os arquivos gerados
+#   make limparECompilar                  Limpa e compila novamente
 #
 # ==========================================
 
 CXX := g++
 
-TARGET_EXEC := $(notdir $(CURDIR))
+NOME_EXECUTAVEL := $(notdir $(CURDIR))
 
-SRC_DIR := src
-INC_DIR := include
+DIR_FONTES := src
+DIR_CABECALHOS := include
 
 # ==========================================
 # Identificação da plataforma
@@ -34,55 +34,55 @@ INC_DIR := include
 
 ifeq ($(OS),Windows_NT)
 
-    PLATFORM := windows
-    EXE_EXT := .exe
+    PLATAFORMA := windows
+    EXT_EXECUTAVEL := .exe
 
 else
 
-    UNAME_S := $(shell uname -s)
+    NOME_SISTEMA := $(shell uname -s)
 
-    ifneq ($(filter MINGW% MSYS% CYGWIN%,$(UNAME_S)),)
+    ifneq ($(filter MINGW% MSYS% CYGWIN%,$(NOME_SISTEMA)),)
 
-        PLATFORM := windows
-        EXE_EXT := .exe
+        PLATAFORMA := windows
+        EXT_EXECUTAVEL := .exe
 
     else
 
-        PLATFORM := linux
-        EXE_EXT :=
+        PLATAFORMA := linux
+        EXT_EXECUTAVEL :=
 
     endif
 
 endif
 
 # ==========================================
-# Configuração Debug / Release
+# Configuração de depuração e lançamento
 # ==========================================
 
-ifeq ($(DEBUG),1)
+ifeq ($(DEPURACAO),1)
 
-    BUILD_TYPE := debug
-    BUILD_FLAGS := -O0 -g3
+    TIPO_COMPILACAO := debug
+    OPCOES_MODO := -O0 -g3
 
 else
 
-    BUILD_TYPE := release
-    BUILD_FLAGS := -O2
+    TIPO_COMPILACAO := release
+    OPCOES_MODO := -O2
 
 endif
 
-BUILD_DIR := build/$(PLATFORM)/$(BUILD_TYPE)
-OBJ_DIR := $(BUILD_DIR)/obj
+DIR_COMPILACAO := build/$(PLATAFORMA)/$(TIPO_COMPILACAO)
+DIR_OBJETOS := $(DIR_COMPILACAO)/obj
 
-TARGET := $(BUILD_DIR)/$(TARGET_EXEC)$(EXE_EXT)
+EXECUTAVEL := $(DIR_COMPILACAO)/$(NOME_EXECUTAVEL)$(EXT_EXECUTAVEL)
 
 # ==========================================
 # Arquivos fonte
 # ==========================================
 
-SRCS := $(wildcard $(SRC_DIR)/*.cpp)
+FONTES := $(wildcard $(DIR_FONTES)/*.cpp)
 
-OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
+OBJETOS := $(patsubst $(DIR_FONTES)/%.cpp,$(DIR_OBJETOS)/%.o,$(FONTES))
 
 # ==========================================
 # SDL3
@@ -90,35 +90,35 @@ OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
 
 PKG_CONFIG ?= pkg-config
 
-SDL3_PKG_OK := $(shell $(PKG_CONFIG) --exists sdl3 2>/dev/null && echo yes)
+SDL3_ENCONTRADA := $(shell $(PKG_CONFIG) --exists sdl3 2>/dev/null && echo sim)
 
-ifeq ($(SDL3_PKG_OK),yes)
+ifeq ($(SDL3_ENCONTRADA),sim)
 
     # SDL3 encontrada pelo pkg-config.
 
-    SDL_CFLAGS := $(shell $(PKG_CONFIG) --cflags sdl3)
-    SDL_LIBS := $(shell $(PKG_CONFIG) --libs sdl3)
+    OPCOES_C_SDL := $(shell $(PKG_CONFIG) --cflags sdl3)
+    BIBLIOTECAS_SDL := $(shell $(PKG_CONFIG) --libs sdl3)
 
-else ifeq ($(PLATFORM),windows)
+else ifeq ($(PLATAFORMA),windows)
 
     # Instalação manual da SDL3 no Windows.
 
-    SDL3_PATH ?= C:/Libraries/SDL3
+    CAMINHO_SDL3 ?= C:/Libraries/SDL3
 
-    SDL_CFLAGS := -I$(SDL3_PATH)/include
-    SDL_LIBS := -L$(SDL3_PATH)/lib -lSDL3
+    OPCOES_C_SDL := -I$(CAMINHO_SDL3)/include
+    BIBLIOTECAS_SDL := -L$(CAMINHO_SDL3)/lib -lSDL3
 
 else
 
     # Instalação padrão da SDL3 no Linux.
 
-    SDL_CFLAGS :=
-    SDL_LIBS := -lSDL3
+    OPCOES_C_SDL :=
+    BIBLIOTECAS_SDL := -lSDL3
 
 endif
 
 # ==========================================
-# Flags de compilação
+# Opções de compilação
 # ==========================================
 
 CPPFLAGS ?=
@@ -126,84 +126,84 @@ CXXFLAGS ?=
 LDFLAGS ?=
 LDLIBS ?=
 
-PROJECT_CPPFLAGS := -I$(INC_DIR) $(SDL_CFLAGS)
+OPCOES_PREPROCESSADOR_PROJETO := -I$(DIR_CABECALHOS) $(OPCOES_C_SDL)
 
-PROJECT_CXXFLAGS := \
+OPCOES_CPP_PROJETO := \
     -std=c++20 \
     -Wall \
     -Wextra \
     -Wno-unused-parameter \
     -Wno-missing-braces \
     -pedantic-errors \
-    $(BUILD_FLAGS)
+    $(OPCOES_MODO)
 
-DEPFLAGS = -MMD -MP -MF $(@:.o=.d) -MT $@
+OPCOES_DEPENDENCIAS = -MMD -MP -MF $(@:.o=.d) -MT $@
 
 # ==========================================
 # Regras
 # ==========================================
 
-.PHONY: all compile run clean cleanAndCompile
+.PHONY: todos compilar executar limpar limparECompilar
 
 # Compilar e executar.
 
-all: run
+todos: executar
 
 # Apenas compilar.
 
-compile: $(TARGET)
+compilar: $(EXECUTAVEL)
 
 # Criar diretório de compilação.
 
-$(BUILD_DIR):
+$(DIR_COMPILACAO):
 	mkdir -p "$@"
 
 # Compilar arquivos de src/.
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(BUILD_DIR)
+$(DIR_OBJETOS)/%.o: $(DIR_FONTES)/%.cpp | $(DIR_COMPILACAO)
 	mkdir -p "$(dir $@)"
-	$(CXX) $(CPPFLAGS) $(PROJECT_CPPFLAGS) \
-	    $(CXXFLAGS) $(PROJECT_CXXFLAGS) \
-	    $(DEPFLAGS) -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(OPCOES_PREPROCESSADOR_PROJETO) \
+	    $(CXXFLAGS) $(OPCOES_CPP_PROJETO) \
+	    $(OPCOES_DEPENDENCIAS) -c $< -o $@
 
 # Gerar executável.
 
-$(TARGET): $(OBJS) | $(BUILD_DIR)
-	$(CXX) $(LDFLAGS) -o $@ $(OBJS) \
-	    $(LDLIBS) $(SDL_LIBS)
+$(EXECUTAVEL): $(OBJETOS) | $(DIR_COMPILACAO)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJETOS) \
+	    $(LDLIBS) $(BIBLIOTECAS_SDL)
 
 # ==========================================
 # Execução
 # ==========================================
 
-ifeq ($(PLATFORM),linux)
+ifeq ($(PLATAFORMA),linux)
 
     SDL_VIDEODRIVER ?= x11
-    SDL_ENV = SDL_VIDEODRIVER=$(SDL_VIDEODRIVER)
+    AMBIENTE_SDL = SDL_VIDEODRIVER=$(SDL_VIDEODRIVER)
 
 else
 
-    SDL_ENV =
+    AMBIENTE_SDL =
 
 endif
 
-run: $(TARGET)
-	$(SDL_ENV) ./$(TARGET) $(if $(strip $(ROM)),"$(ROM)")
+executar: $(EXECUTAVEL)
+	$(AMBIENTE_SDL) ./$(EXECUTAVEL) $(if $(strip $(ROM)),"$(ROM)")
 
 # ==========================================
 # Limpeza
 # ==========================================
 
-clean:
-	$(RM) -r "build/$(PLATFORM)"
+limpar:
+	$(RM) -r "build/$(PLATAFORMA)"
 
-cleanAndCompile: clean
-	$(MAKE) compile
+limparECompilar: limpar
+	$(MAKE) compilar
 
 # ==========================================
 # Dependências
 # ==========================================
 
-DEPS := $(OBJS:.o=.d)
+DEPENDENCIAS := $(OBJETOS:.o=.d)
 
--include $(DEPS)
+-include $(DEPENDENCIAS)

@@ -6,17 +6,16 @@
 - [x] Criar o Makefile multiplataforma.
 - [x] Criar a estrutura de diretórios.
 - [x] Criar as cinco classes principais.
-- [ ] Configurar o ambiente de testes.
 - [x] Criar uma janela SDL3 de 160 × 144 pixels.
 
 ## Fase 2 — Cartucho e memória
-- [ ] Implementar o carregamento de arquivos .gb.
-- [ ] Interpretar o cabeçalho do cartucho.
-- [ ] Identificar o tipo e tamanho da ROM.
-- [ ] Implementar lerByte() e escreverByte().
-- [ ] Implementar as regiões de memória.
-- [ ] Implementar o espelhamento da WRAM.
-- [ ] Testar os limites das regiões de memória.
+- [x] Implementar o carregamento de arquivos .gb.
+- [x] Interpretar o cabeçalho do cartucho.
+- [x] Identificar o tipo e tamanho da ROM.
+- [x] Implementar lerByte() e escreverByte().
+- [x] Implementar as regiões de memória.
+- [x] Implementar o espelhamento da WRAM.
+- [x] Testar os limites das regiões de memória.
 
 ## Fase 3 — Estrutura da CPU
 - [ ] Implementar os registradores de 8 bits.
@@ -89,5 +88,5 @@
 - [ ] Documentar as decisões de implementação.
 - [ ] Elaborar tabelas de resultados.
 - [ ] Escrever as conclusões.
-- [ ] Finalizar o LEIA-ME.
+- [ ] Finalizar o README.
 - [ ] Preparar a apresentação e demonstração.

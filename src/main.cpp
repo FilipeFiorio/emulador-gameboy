@@ -7,7 +7,7 @@
 
 int main(int argc, char *argv[]) {
 
-    // Verifica a quantidade de argumentos recebidos.
+    // Verifica a quantidade de argumentos recebidos
     if (argc != 2) {
 
         SDL_LogError(
@@ -22,7 +22,7 @@ int main(int argc, char *argv[]) {
     // Obtém o caminho da ROM.
     const char* caminhoROM = argv[1];
 
-    // Cria uma instância do emulador.
+    // Cria um obj de gameboy
     Gameboy gameboy;
 
     // Tenta carregar a ROM.

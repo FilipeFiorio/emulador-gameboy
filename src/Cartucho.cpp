@@ -59,7 +59,7 @@ bool Cartucho::carregarROM(const std::string &caminho) {
 
 uint8_t Cartucho::lerByte(uint16_t endereco) const {
 
-    if(endereco > rom.size()) {
+    if(endereco >= rom.size()) {
         return 0xFF;
     }
 

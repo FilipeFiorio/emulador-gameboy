@@ -23,6 +23,18 @@ class CPU {
 
         int executarInstrucao(uint8_t opcode);
 
+        uint8_t lerRegistrador8(uint8_t codigo);
+
+        void escreverRegistrador8(uint8_t codigo, uint8_t valor);
+
+        uint16_t lerRegistrador16(uint8_t codigo);
+
+        void escreverRegistrador16(uint8_t codigo, uint16_t valor);
+
+        void push(uint16_t valor);
+
+        uint16_t pop();
+
     public:
 
         // Construtor da classe CPU, recebe uma referencia da memoria

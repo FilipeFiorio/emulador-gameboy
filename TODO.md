@@ -27,15 +27,18 @@
 - [x] Implementar o método step() para executar uma instrução por vez.
 
 ## Fase 4 — Instruções da CPU
-- [ ] Implementar transferência de dados.
+- [x] Implementar transferência de dados.
 - [ ] Implementar operações aritméticas.
 - [ ] Implementar operações lógicas.
 - [ ] Implementar incrementos e decrementos.
-- [ ] Implementar operações de pilha.
-- [ ] Implementar desvios e chamadas.
+- [x] Implementar as operações de pilha.
+- [x] Implementar o salto incondicional.
+- [ ] Implementar os demais desvios, chamadas e retornos.
 - [ ] Implementar instruções prefixadas por CB.
-- [ ] Validar os indicadores e os ciclos de execução.
-- [ ] Executar testes de instruções.
+- [x] Validar os indicadores e os ciclos das instruções já implementadas.
+- [x] Executar os testes locais das instruções já implementadas.
+- [x] Identificar os opcodes implementados com comentários em.
+- [ ] Ampliar os testes para cobrir as próximas instruções, seus indicadores e seus ciclos.
 
 ## Fase 5 — Temporização
 - [ ] Padronizar a contagem de ciclos.

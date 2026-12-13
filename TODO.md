@@ -18,13 +18,13 @@
 - [x] Testar os limites das regiões de memória.
 
 ## Fase 3 — Estrutura da CPU
-- [ ] Implementar os registradores de 8 bits.
-- [ ] Implementar os pares de registradores.
-- [ ] Implementar PC e SP.
-- [ ] Implementar os indicadores Z, N, H e C.
-- [ ] Implementar buscarCodigoOperacao().
-- [ ] Implementar a inicialização da CPU.
-- [ ] Implementar o método executarPasso().
+- [x] Implementar os registradores de 8 bits.
+- [x] Implementar os pares de registradores.
+- [x] Implementar PC e SP.
+- [x] Implementar os indicadores Z, N, H e C.
+- [x] Buscar o código da operação e avançar o PC com buscarByte().
+- [x] Implementar a inicialização da CPU com reset().
+- [x] Implementar o método step() para executar uma instrução por vez.
 
 ## Fase 4 — Instruções da CPU
 - [ ] Implementar transferência de dados.
@@ -67,7 +67,7 @@
 - [ ] Implementar controle da velocidade de execução.
 
 ## Fase 8 — Integração
-- [ ] Integrar CPU e memória.
+- [x] Integrar CPU e memória.
 - [ ] Integrar CPU, temporizador e PPU.
 - [ ] Integrar a tela e o controle.
 - [ ] Executar a primeira ROM de teste.

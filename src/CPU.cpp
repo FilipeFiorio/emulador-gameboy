@@ -118,6 +118,166 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
     }
 
+    if((opcode & 0xC0) == 0x80) {
+
+        uint8_t operacao = (opcode >> 3) & 0x07;
+        
+        uint8_t origem = opcode & 0x07;
+        
+        uint8_t valor = lerRegistrador8(origem);
+        
+        switch (operacao) {
+
+            case 0:
+                add8(valor, false);
+                break;
+            
+            case 1:
+                add8(valor, true);
+                break;
+            
+            case 2:
+                sub8(valor, false);
+                break;
+            
+            case 3:
+                sub8(valor, true);
+                break;
+
+            case 4:
+                and8(valor);
+                break;
+            
+            case 5:
+                xor8(valor);
+                break;
+            
+            case 6:
+                or8(valor);
+                break;
+            
+            case 7:
+                cp8(valor);
+                break;
+
+            default:
+                std::cerr << "Nenhuma operacao realizada!!!!!" + std::to_string(operacao);
+                break;
+
+        }
+
+        return origem == 6 ? 8 : 4;
+
+    }
+
+    if((opcode & 0xC7) == 0xC6) {
+
+        uint8_t operacao = (opcode >> 3) & 0x07;
+        
+        uint8_t valor = buscarByte();
+        
+        switch (operacao) {
+
+            case 0:
+                add8(valor, false);
+                break;
+            
+            case 1:
+                add8(valor, true);
+                break;
+            
+            case 2:
+                sub8(valor, false);
+                break;
+            
+            case 3:
+                sub8(valor, true);
+                break;
+
+            case 4:
+                and8(valor);
+                break;
+            
+            case 5:
+                xor8(valor);
+                break;
+            
+            case 6:
+                or8(valor);
+                break;
+            
+            case 7:
+                cp8(valor);
+                break;
+
+            default:
+                std::cerr << "Nenhuma operacao realizada!!!!!" + std::to_string(operacao);
+                break;
+
+        }
+
+        return 8;
+
+    }
+
+    if((opcode & 0xC7) == 0x04) {
+
+        uint8_t codigo = (opcode >> 3) & 0x07;
+
+        uint8_t valor = lerRegistrador8(codigo);
+
+        escreverRegistrador8(codigo, inc8(valor));
+
+        return codigo == 6 ? 12 : 4;
+
+    }
+
+    if((opcode & 0xC7) == 0x05) {
+
+        uint8_t codigo = (opcode >> 3) & 0x07;
+
+        uint8_t valor = lerRegistrador8(codigo);
+
+        escreverRegistrador8(codigo, dec8(valor));
+
+        return codigo == 6 ? 12 : 4;
+
+    }
+
+    if ((opcode & 0xCF) == 0x09) {
+
+        uint8_t codigo = (opcode >> 4) & 0x03;
+
+        addHL(lerRegistrador16(codigo));
+
+        return 8;
+
+    }
+  
+    if ((opcode & 0xCF) == 0x03) {
+
+        uint8_t codigo = (opcode >> 4) & 0x03;
+
+        uint16_t valor = lerRegistrador16(codigo);
+
+        escreverRegistrador16(codigo, static_cast<uint16_t>(valor + 1));
+
+        return 8;
+
+    }
+
+    if ((opcode & 0xCF) == 0x0B) {
+
+        uint8_t codigo = (opcode >> 4) & 0x03;
+
+        uint16_t valor = lerRegistrador16(codigo);
+
+        escreverRegistrador16(codigo, static_cast<uint16_t>(valor - 1));
+
+        return 8;
+
+    }
+    
     switch (opcode) {
 
         case 0x00:
@@ -177,6 +337,10 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
         }
 
+        case 0x27:
+            daa();
+            return 4;
+
         case 0x2A: {
 
             uint16_t endereco = registradores.getHL();
@@ -188,6 +352,10 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 8;
 
         }  
+
+        case 0x2F:
+            cpl();
+            return 4;
         
         case 0x32: {
 
@@ -200,6 +368,10 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 8;
 
         }
+
+        case 0x37:
+            scf();
+            return 4;
 
         case 0x3A: {
 
@@ -216,6 +388,10 @@ int CPU::executarInstrucao(uint8_t opcode) {
         case 0x3E:
             registradores.a = buscarByte();
             return 8;
+        
+        case 0x3F:
+            ccf();
+            return 4;
         
         case 0x77:
             memoria->escreverByte(registradores.getHL(), registradores.a);
@@ -238,6 +414,10 @@ int CPU::executarInstrucao(uint8_t opcode) {
         case 0xE2: 
             memoria->escreverByte(0xFF00 + registradores.c, registradores.a);
             return 8;
+
+        case 0xE8:
+            registradores.sp = somarDeslocamentosSP(buscarByte());
+            return 16;
 
         case 0xEA: {
 
@@ -272,28 +452,9 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 16;
 
         }
-
-        case 0xF8: {
-
-            uint8_t imediato = buscarByte();
-
-            int8_t deslocamento = static_cast<int8_t>(imediato);
-
-            uint16_t sp = registradores.sp;
-
-            uint16_t resultado = static_cast<uint16_t>(sp + deslocamento);
-
-            registradores.setFlag(Flag::Z, false);
-            registradores.setFlag(Flag::N, false);
-            registradores.setFlag(Flag::H, ((sp & 0x0F) + (imediato & 0x0F)) > 0x0F);
-            registradores.setFlag(Flag::C, ((sp & 0xFF) + imediato) > 0xFF);
-
-            registradores.setHL(resultado);
-
+        case 0xF8:
+            registradores.setHL(somarDeslocamentosSP(buscarByte()));
             return 12;
-
-        }
-
 
         case 0xF9:
             registradores.sp = registradores.getHL();
@@ -473,5 +634,208 @@ uint16_t CPU::pop() {
     registradores.sp++;
 
     return (static_cast<uint16_t>(high) << 8) | low;
+
+}
+
+void CPU::add8(uint8_t valor, bool comCarry) {
+
+    uint8_t a = registradores.a;
+
+    uint8_t carry = (comCarry && registradores.getFlag(Flag::C)) ? 1 : 0;
+
+    uint16_t resultado = a + valor + carry;
+
+    registradores.a = static_cast<uint8_t>(resultado);
+
+    registradores.setFlag(Flag::Z, registradores.a == 0);
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, ((a & 0x0F) + (valor & 0x0F) + carry) > 0x0F);
+    registradores.setFlag(Flag::C, resultado > 0xFF);
+
+}
+
+void CPU::sub8(uint8_t valor, bool comCarry) {
+
+    uint8_t a = registradores.a;
+
+    uint8_t carry = (comCarry && registradores.getFlag(Flag::C)) ? 1 : 0;
+
+    int resultado = a - valor - carry;
+
+    registradores.a = static_cast<uint8_t>(resultado);
+
+    registradores.setFlag(Flag::Z, registradores.a == 0);
+    registradores.setFlag(Flag::N, true);
+    registradores.setFlag(Flag::H, (a & 0x0F) < ((valor & 0x0F) + carry));
+    registradores.setFlag(Flag::C, resultado < 0);
+
+}
+
+uint8_t CPU::inc8(uint8_t valor) {
+
+    uint8_t resultado = valor + 1;
+
+    registradores.setFlag(Flag::Z, resultado == 0);
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, (valor & 0x0F) == 0x0F);
+
+    return resultado;
+
+}
+
+uint8_t CPU::dec8(uint8_t valor) {
+
+    uint8_t resultado = valor - 1;
+
+    registradores.setFlag(Flag::Z, resultado == 0);
+    registradores.setFlag(Flag::N, true);
+    registradores.setFlag(Flag::H, (valor & 0x0F) == 0);
+
+    return resultado;
+
+}
+
+void CPU::and8(uint8_t valor) {
+
+    registradores.a &= valor;
+
+    registradores.setFlag(Flag::Z, registradores.a == 0);
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, true);
+    registradores.setFlag(Flag::C, false);
+
+}
+
+void CPU::or8(uint8_t valor) {
+
+    registradores.a |= valor;
+
+    registradores.setFlag(Flag::Z, registradores.a == 0);
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, false);
+    registradores.setFlag(Flag::C, false);
+
+}
+
+void CPU::xor8(uint8_t valor) {
+
+    registradores.a ^= valor;
+
+    registradores.setFlag(Flag::Z, registradores.a == 0);
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, false);
+    registradores.setFlag(Flag::C, false);
+
+}
+
+void CPU::cp8(uint8_t valor) {
+
+    uint8_t a = registradores.a;
+
+    registradores.setFlag(Flag::Z, a == valor);
+    registradores.setFlag(Flag::N, true);
+    registradores.setFlag(Flag::H, (a & 0x0F) < (valor & 0x0F));
+    registradores.setFlag(Flag::C, a < valor);
+
+}
+
+void CPU::addHL(uint16_t valor) {
+
+    uint16_t hl = registradores.getHL();
+
+    uint32_t resultado = static_cast<uint32_t>(hl + valor);
+
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, ((hl & 0x0FFF) + (valor & 0x0FFF)) > 0x0FFF);
+    registradores.setFlag(Flag::C, resultado > 0xFFFF);
+    
+    registradores.setHL(static_cast<uint16_t>(resultado));
+
+}
+
+uint16_t CPU::somarDeslocamentosSP(uint8_t imediato) {
+
+    uint16_t sp = registradores.sp;
+
+    int8_t deslocamento = static_cast<int8_t>(imediato);
+
+    registradores.setFlag(Flag::Z, false);
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, ((sp & 0x0F) + (imediato & 0x0F)) > 0x0F);
+    registradores.setFlag(Flag::C, ((sp & 0xFF) + imediato) > 0xFF);
+
+    return static_cast<uint16_t>(sp + deslocamento);
+
+}
+
+void CPU::cpl() {
+
+    registradores.a = static_cast<uint8_t>(~registradores.a);
+
+    registradores.setFlag(Flag::N, true);
+    registradores.setFlag(Flag::H, true);
+
+}
+
+void CPU::scf() {
+
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, false);
+    registradores.setFlag(Flag::C, true);
+
+}
+
+void CPU::ccf() {
+
+    bool carry = registradores.getFlag(Flag::C);
+
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, false);
+    registradores.setFlag(Flag::C, !carry);
+
+}
+
+void CPU::daa() {
+
+    uint8_t ajuste = 0;
+
+    bool carry = registradores.getFlag(Flag::C);
+    bool halfCarry = registradores.getFlag(Flag::H);
+    bool subtract = registradores.getFlag(Flag::N);
+
+    uint8_t a = registradores.a;
+
+    if (!subtract) {
+
+        if (carry || a > 0x99) {
+            ajuste |= 0x60;
+            carry = true;
+        }
+
+        if (halfCarry || (a & 0x0F) > 0x09) {
+            ajuste |= 0x06;
+        }
+
+        a += ajuste;
+
+    } else {
+
+        if (carry) {
+            ajuste |= 0x60;
+        }
+
+        if (halfCarry) {
+            ajuste |= 0x06;
+        }
+
+        a -= ajuste;
+
+    }
+
+    registradores.a = a;
+
+    registradores.setFlag(Flag::Z, a == 0);
+    registradores.setFlag(Flag::H, false);
+    registradores.setFlag(Flag::C, carry);
 
 }

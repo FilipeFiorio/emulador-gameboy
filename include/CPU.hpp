@@ -35,6 +35,31 @@ class CPU {
 
         uint16_t pop();
 
+        void add8(uint8_t valor, bool comCarry);
+        void sub8(uint8_t valor, bool comCarry);
+
+        uint8_t inc8(uint8_t valor);
+        uint8_t dec8(uint8_t valor);
+
+        void and8(uint8_t valor);
+        void or8(uint8_t valor);
+        void xor8(uint8_t valor);
+        void cp8(uint8_t valor);
+
+        void addHL(uint16_t valor);
+        uint16_t somarDeslocamentosSP(uint8_t imediato);
+
+        void daa();
+        void cpl();
+        void scf();
+        void ccf();
+
+        bool verificarCondicao(uint8_t codigo) const;
+
+        void saltoRelativo(int8_t deslocamento);
+
+        void chamarSubrotina(uint16_t endereco);
+
     public:
 
         // Construtor da classe CPU, recebe uma referencia da memoria

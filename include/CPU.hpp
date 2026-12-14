@@ -17,6 +17,11 @@ class CPU {
         bool ime = false;
         bool halted = false;
 
+        int atrasoIME = 0;
+
+        bool haltBug = false;
+        bool stopped = false;
+
         uint8_t buscarByte();
 
         uint16_t buscarWord();
@@ -60,6 +65,28 @@ class CPU {
 
         void chamarSubrotina(uint16_t endereco);
 
+        uint8_t rlc(uint8_t valor);
+        uint8_t rrc(uint8_t valor);
+
+        uint8_t rl(uint8_t valor);
+        uint8_t rr(uint8_t valor);
+
+        uint8_t sla(uint8_t valor);
+        uint8_t sra(uint8_t valor);
+        uint8_t srl(uint8_t valor);
+
+        uint8_t swap(uint8_t valor);
+
+        uint8_t finalizarRotacao(uint8_t resultado, bool carry);
+
+        int executarCB(uint8_t opcode);
+
+        uint8_t interrupcoesPendentes();
+
+        int atenderInterrupcao(uint8_t pendentes);
+
+        void atualizarIME();
+
     public:
 
         // Construtor da classe CPU, recebe uma referencia da memoria
@@ -70,5 +97,7 @@ class CPU {
         const Registradores &getRegistradores() const;
 
         int step();
+
+        void acordar();
 
 };

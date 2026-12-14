@@ -15,6 +15,10 @@ void CPU::reset() {
 
     ime = false;
     halted = false;
+    haltBug = false;
+    stopped = false;
+
+    atrasoIME = 0;
 
 }
 
@@ -26,11 +30,13 @@ const Registradores& CPU::getRegistradores() const {
 
 uint8_t CPU::buscarByte() {
 
-    uint8_t valor;
+    uint8_t valor = memoria->lerByte(registradores.pc);
 
-    valor = memoria->lerByte(registradores.pc);
-
-    registradores.pc++;
+    if (haltBug) {
+        haltBug = false;
+    } else {
+        registradores.pc++;
+    }
 
     return valor;
 
@@ -277,6 +283,74 @@ int CPU::executarInstrucao(uint8_t opcode) {
         return 8;
 
     }
+
+    if((opcode & 0xE7) == 0xC2) {
+
+        uint8_t condicao = (opcode >> 3) & 0x03;
+
+        uint16_t endereco = buscarWord();
+
+        if(verificarCondicao(condicao)) {
+            registradores.pc = endereco;
+            return 16;
+        }
+
+        return 12;
+
+    }
+
+    if((opcode & 0xE7) == 0x20) {
+
+        uint8_t condicao = (opcode >> 3) & 0x03;
+
+        int8_t deslocamento = static_cast<int8_t>(buscarByte());
+
+        if(verificarCondicao(condicao)) {
+            saltoRelativo(deslocamento);
+            return 12;
+        }
+
+        return 8;
+
+    }
+
+    if((opcode & 0xE7) == 0xC4) {
+
+        uint8_t condicao = (opcode >> 3) & 0x03;
+
+        uint16_t endereco = buscarWord();
+
+        if(verificarCondicao(condicao)) {
+            chamarSubrotina(endereco);
+            return 24;
+        }
+
+        return 12;
+
+    }
+
+    if ((opcode & 0xE7) == 0xC0) {
+
+        uint8_t condicao = (opcode >> 3) & 0x03;
+
+        if (verificarCondicao(condicao)) {
+            registradores.pc = pop();
+            return 20;
+        }
+
+        return 8;
+
+    }
+
+    if ((opcode & 0xC7) == 0xC7) {
+
+        uint16_t endereco = opcode & 0x38;
+
+        chamarSubrotina(endereco);
+
+        return 16;
+
+    }
     
     switch (opcode) {
 
@@ -294,6 +368,11 @@ int CPU::executarInstrucao(uint8_t opcode) {
         case 0x06:
             registradores.b = buscarByte();
             return 8;
+        
+        case 0x07:
+            registradores.a = rlc(registradores.a);
+            registradores.setFlag(Flag::Z, false);
+            return 4;
 
         case 0x08: {
 
@@ -305,6 +384,11 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
         }
 
+        case 0x10:
+            buscarByte();
+            stopped = true;
+            return 4;
+
         case 0x0A:
             registradores.a = memoria->lerByte(registradores.getBC());
             return 8;
@@ -313,13 +397,34 @@ int CPU::executarInstrucao(uint8_t opcode) {
             registradores.c = buscarByte();
             return 8;
 
+        case 0x0F:
+            registradores.a = rrc(registradores.a);
+            registradores.setFlag(Flag::Z, false);
+            return  4;
+
         case 0x12:
             memoria->escreverByte(registradores.getDE(), registradores.a);
             return 8;
 
+        case 0x17:
+            registradores.a = rl(registradores.a);
+            registradores.setFlag(Flag::Z, false);
+            return 4;
+
+        case 0x18: {
+            int8_t deslocamento = static_cast<int8_t>(buscarByte());
+            saltoRelativo(deslocamento);
+            return 12;
+        }
+
         case 0x1A:
             registradores.a = memoria->lerByte(registradores.getDE());
             return 8;
+
+        case 0x1F:
+            registradores.a = rr(registradores.a);
+            registradores.setFlag(Flag::Z, false);
+            return 4;
 
         case 0x21:
             registradores.setHL(buscarWord());
@@ -392,6 +497,14 @@ int CPU::executarInstrucao(uint8_t opcode) {
         case 0x3F:
             ccf();
             return 4;
+
+        case 0x76:
+            if(!ime && interrupcoesPendentes() != 0) {
+                haltBug = true;
+            } else {
+                halted = true;
+            }
+            return 4;
         
         case 0x77:
             memoria->escreverByte(registradores.getHL(), registradores.a);
@@ -399,6 +512,29 @@ int CPU::executarInstrucao(uint8_t opcode) {
         
         case 0xC3:
             registradores.pc = buscarWord();
+            return 16;
+
+        case 0xC9:
+            registradores.pc = pop();
+            return 16;
+
+        case 0xCB:
+            return executarCB(buscarByte());    
+        
+        case 0xCD: {
+
+            uint16_t endereco = buscarWord();
+
+            chamarSubrotina(endereco);
+
+            return 24;
+
+        }
+
+        case 0xD9:
+            registradores.pc = pop();
+            ime = true;
+            atrasoIME = 0;
             return 16;
 
         case 0xE0: {
@@ -418,6 +554,10 @@ int CPU::executarInstrucao(uint8_t opcode) {
         case 0xE8:
             registradores.sp = somarDeslocamentosSP(buscarByte());
             return 16;
+
+        case 0xE9:
+            registradores.pc = registradores.getHL();
+            return 4;
 
         case 0xEA: {
 
@@ -452,6 +592,18 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 16;
 
         }
+
+        case 0xF3:
+            ime = false;
+            atrasoIME = 0;
+            return 4;
+
+        case 0xFB:
+            if(!ime && atrasoIME == 0) {
+                atrasoIME = 2;
+            }
+            return 4;
+
         case 0xF8:
             registradores.setHL(somarDeslocamentosSP(buscarByte()));
             return 12;
@@ -460,8 +612,19 @@ int CPU::executarInstrucao(uint8_t opcode) {
             registradores.sp = registradores.getHL();
             return 8;
 
+        case 0xD3:
+        case 0xDB:
+        case 0xDD:
+        case 0xE3:
+        case 0xE4:
+        case 0xEB:
+        case 0xEC:
+        case 0xED:
+        case 0xF4:
+        case 0xFC:
+        case 0xFD:
         default:
-            std::cerr << "OPCODE nao implementado" + std::to_string(opcode);
+            std::cerr << "OPCODE nao implementado ou invalido" + std::to_string(opcode);
             return -1;
 
     }
@@ -470,13 +633,30 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
 int CPU::step() {
 
-    if(halted) {
-        return 4;
+    if (stopped) {
+        return 0;
+    }
+
+    uint8_t pendentes = interrupcoesPendentes();
+
+    if (halted) {
+        if (pendentes == 0) {
+            return 4;
+        }    
+        halted = false;
+    }
+
+    if (ime && pendentes != 0) {
+        return atenderInterrupcao(pendentes);
     }
 
     uint8_t opcode = buscarByte();
 
-    return executarInstrucao(opcode);
+    int ciclos = executarInstrucao(opcode);
+
+    atualizarIME();
+
+    return ciclos;
 
 }
 
@@ -837,5 +1017,296 @@ void CPU::daa() {
     registradores.setFlag(Flag::Z, a == 0);
     registradores.setFlag(Flag::H, false);
     registradores.setFlag(Flag::C, carry);
+
+}
+
+bool CPU::verificarCondicao(uint8_t codigo) const {
+
+    switch (codigo) {
+
+        case 0:
+            return !registradores.getFlag(Flag::Z);
+        
+        case 1:
+            return registradores.getFlag(Flag::Z);
+
+        case 2:
+            return !registradores.getFlag(Flag::C);
+
+        case 3:
+            return registradores.getFlag(Flag::C);
+
+        default:
+            std::cerr << "Condicao invalida!!!" + std::to_string(codigo);
+            return false;
+    }
+
+}
+
+void CPU::saltoRelativo(int8_t deslocamento) {
+
+    registradores.pc = static_cast<uint16_t>(registradores.pc + deslocamento);
+
+}
+
+void CPU::chamarSubrotina(uint16_t endereco) {
+
+    push(registradores.pc);
+
+    registradores.pc = endereco;
+
+}
+
+uint8_t CPU::finalizarRotacao(uint8_t resultado, bool carry) {
+
+    registradores.setFlag(Flag::Z, resultado == 0);
+    registradores.setFlag(Flag::N, false);
+    registradores.setFlag(Flag::H, false);
+    registradores.setFlag(Flag::C, carry);
+
+    return resultado;
+
+}
+
+uint8_t CPU::rlc(uint8_t valor) {
+
+    bool carry = (valor & 0x80) != 0;
+
+    uint8_t resultado = (valor << 1) | (carry ? 1 : 0);
+
+    return finalizarRotacao(resultado, carry);
+
+}
+
+uint8_t CPU::rrc(uint8_t valor) {
+
+    bool carry = (valor & 0x01) != 0;
+
+    uint8_t resultado = (valor >> 1) | (carry ? 0x80 : 0);
+
+    return finalizarRotacao(resultado, carry);
+
+}
+
+uint8_t CPU::rl(uint8_t valor) {
+
+    bool carryAnterior = registradores.getFlag(Flag::C);
+
+    bool carry = (valor & 0x80) != 0;
+
+    uint8_t resultado = (valor << 1) | (carryAnterior ? 1 : 0);
+
+    return finalizarRotacao(resultado, carry);
+
+}
+
+uint8_t CPU::rr(uint8_t valor) {
+
+    bool carryAnterior = registradores.getFlag(Flag::C);
+
+    bool carry = (valor & 0x01) != 0;
+
+    uint8_t resultado = (valor >> 1) | (carryAnterior ? 0x80 : 0);
+
+    return finalizarRotacao(resultado, carry);
+
+}
+
+
+uint8_t CPU::sla(uint8_t valor) {
+
+    bool carry = (valor & 0x80) != 0;
+
+    uint8_t resultado = valor << 1;
+
+    return finalizarRotacao(resultado, carry);
+
+}
+
+uint8_t CPU::sra(uint8_t valor) {
+
+    bool carry = (valor & 0x01) != 0;
+
+    uint8_t resultado = (valor >> 1) | (valor & 0x80);
+
+    return finalizarRotacao(resultado, carry);
+
+}
+
+uint8_t CPU::srl(uint8_t valor) {
+
+    bool carry = (valor & 0x01) != 0;
+
+    uint8_t resultado = valor >> 1;
+
+    return finalizarRotacao(resultado, carry);
+
+}
+
+uint8_t CPU::swap(uint8_t valor) {
+
+    uint8_t resultado = (valor << 4) | (valor >> 4);
+
+    return finalizarRotacao(resultado, false);
+
+}
+
+int CPU::executarCB(uint8_t opcode) {
+
+    uint8_t x = (opcode >> 6) & 0x03;
+
+    uint8_t y = (opcode >> 3) & 0x07;
+
+    uint8_t z = opcode & 0x07;
+
+    uint8_t valor = lerRegistrador8(z);
+
+    switch (x) {
+
+        case 0: {
+
+            switch (y) {
+
+                case 0: 
+                    valor = rlc(valor); 
+                    break;
+                case 1: 
+                    valor = rrc(valor);  
+                    break;
+                case 2: 
+                    valor = rl(valor);   
+                    break;
+                case 3: 
+                    valor = rr(valor);   
+                    break;
+                case 4: 
+                    valor = sla(valor);  
+                    break;
+                case 5: 
+                    valor = sra(valor);  
+                    break;
+                case 6: 
+                    valor = swap(valor); 
+                    break;
+                case 7: 
+                    valor = srl(valor);  
+                    break;
+
+            }
+
+            escreverRegistrador8(z, valor);
+
+            break;
+
+        }
+
+        case 1: {
+
+            bool bitAtivo = (valor & (1 << y)) != 0;
+
+            registradores.setFlag(Flag::Z, !bitAtivo);
+            registradores.setFlag(Flag::N, false);
+            registradores.setFlag(Flag::H, true);
+
+            break;
+
+        }
+
+        case 2: {
+
+            valor &= ~(1 << y);
+
+            escreverRegistrador8(z, valor);
+
+            break;
+
+        }
+
+        case 3: {
+
+            valor |= (1 << y);
+
+            escreverRegistrador8(z, valor);
+
+            break;
+
+        }
+
+    }
+
+    if (z != 6) {
+        return 8;
+    }
+
+    if (x == 1) {
+        return 12;
+    }
+
+    return 16;
+
+}
+
+uint8_t CPU::interrupcoesPendentes() {
+
+    uint8_t ie = memoria->lerByte(0xFFFF);
+
+    uint8_t flags = memoria->lerByte(0xFF0F);
+
+    return ie & flags & 0x1F;
+
+}
+
+int CPU::atenderInterrupcao(uint8_t pendentes) {
+
+    for (uint8_t i = 0; i < 5; i++) {
+
+        uint8_t mascara = 1 << i;
+
+        if ((pendentes & mascara) == 0) {
+            continue;
+        }
+
+        ime = false;
+        atrasoIME = 0;
+        halted = false;
+
+        uint8_t flags = memoria->lerByte(0xFF0F);
+
+        flags &= ~mascara;
+
+        memoria->escreverByte(0xFF0F, flags);
+
+        if (haltBug) {
+            registradores.pc--;
+            haltBug = false;
+        }
+
+        push(registradores.pc);
+
+        registradores.pc = 0x0040 + (i * 8);
+
+        return 20;
+
+    }
+
+    return 0;
+
+}
+
+void CPU::atualizarIME() {
+
+    if (atrasoIME > 0) {
+        atrasoIME--;
+
+        if (atrasoIME == 0) {
+            ime = true;
+        }
+    }
+
+}
+
+void CPU::acordar() {
+
+    stopped = false;
 
 }

@@ -1,10 +1,15 @@
 #include "Memoria.hpp"
 #include "Cartucho.hpp"
+#include "Timer.hpp"
 
 
 // è preciso calcular o offset, dado que o array começa em 0 entao tiramos do endereço (param) 
 // o endereço incial da região da memoria especializada
 uint8_t Memoria::lerByte(uint16_t endereco) const {
+
+    if(endereco >= 0xFF04 && endereco <= 0xFF07 && timer != nullptr) {
+        return timer->lerByte(endereco);
+    }
 
     // Espaço da ROM
     if(endereco <= 0x7FFF) {
@@ -56,6 +61,11 @@ uint8_t Memoria::lerByte(uint16_t endereco) const {
 }
 
 void Memoria::escreverByte(uint16_t endereco, uint8_t valor) {
+
+    if(endereco >= 0xFF04 && endereco <= 0xFF07 && timer != nullptr) {
+        timer->escreverByte(endereco, valor);
+        return;
+    }
 
     // Somente leitura na ROM
     if(endereco <= 0x7FFF) {
@@ -126,6 +136,12 @@ void Memoria::escreverWord(uint16_t endereco, uint16_t valor) {
     escreverByte(endereco, valor & 0xFF);
 
     escreverByte(static_cast<uint16_t>(endereco + 1), valor >> 8);
+}
+
+void Memoria::conectarTimer(Timer &timerCompartilhado) {
+
+    timer = &timerCompartilhado;
+
 }
 
 

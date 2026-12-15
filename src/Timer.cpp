@@ -56,11 +56,11 @@ void Timer::incrementarTIMA() {
 
 void Timer::solicitarInterrupcao() {
 
-    uint8_t flags = memoria->lerByte(0xFF0F);
+    uint8_t flags = memoria->lerByte(0xFF0F, OrigemAcesso::Interno);
 
     flags |= 0x04;
 
-    memoria->escreverByte(0xFF0F, flags);
+    memoria->escreverByte(0xFF0F, flags, OrigemAcesso::Interno);
 
 }
 

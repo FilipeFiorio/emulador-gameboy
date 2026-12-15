@@ -4,13 +4,12 @@ class Memoria;
 
 class PPU {
 
-    private:
+private:
 
-        Memoria &memoria;
+    Memoria &memoria;
 
-    public:
+public:
 
-        // Construtor da classe PPU, recebe uma referencia da memoria
-        PPU(Memoria &memoriaCompartilhada) : memoria(memoriaCompartilhada) {};
-
+    // Construtor da classe PPU, recebe uma referencia da memoria
+    PPU(Memoria &memoriaCompartilhada) : memoria(memoriaCompartilhada) {};
 };

@@ -1,11 +1,19 @@
 #include "Memoria.hpp"
 #include "Cartucho.hpp"
 #include "Timer.hpp"
-
+#include "DMA.hpp"
 
 // è preciso calcular o offset, dado que o array começa em 0 entao tiramos do endereço (param) 
 // o endereço incial da região da memoria especializada
-uint8_t Memoria::lerByte(uint16_t endereco) const {
+uint8_t Memoria::lerByte(uint16_t endereco, OrigemAcesso origem) const {
+
+    if(endereco == 0xFF46 && dma != nullptr) {
+        return dma->lerRegistrador();
+    }
+
+    if(acessoBloqueado(endereco, origem)) {
+        return 0xFF;
+    }
 
     if(endereco >= 0xFF04 && endereco <= 0xFF07 && timer != nullptr) {
         return timer->lerByte(endereco);
@@ -60,7 +68,16 @@ uint8_t Memoria::lerByte(uint16_t endereco) const {
 
 }
 
-void Memoria::escreverByte(uint16_t endereco, uint8_t valor) {
+void Memoria::escreverByte(uint16_t endereco, uint8_t valor, OrigemAcesso origem) {
+
+    if(endereco == 0xFF46 && dma != nullptr) {
+        dma->iniciar(valor);
+        return;
+    }
+
+    if(acessoBloqueado(endereco, origem)) {
+        return;
+    }
 
     if(endereco >= 0xFF04 && endereco <= 0xFF07 && timer != nullptr) {
         timer->escreverByte(endereco, valor);
@@ -122,20 +139,20 @@ void Memoria::escreverByte(uint16_t endereco, uint8_t valor) {
 
 }
 
-uint16_t Memoria::lerWord(uint16_t endereco) const {
+uint16_t Memoria::lerWord(uint16_t endereco, OrigemAcesso origem) const {
 
-    uint8_t low = lerByte(endereco);
+    uint8_t low = lerByte(endereco, origem);
 
-    uint8_t high = lerByte(static_cast<uint16_t>(endereco + 1 ));
+    uint8_t high = lerByte(static_cast<uint16_t>(endereco + 1 ), origem);
 
     return (static_cast<uint16_t>(high) << 8 ) | low;
 }
 
-void Memoria::escreverWord(uint16_t endereco, uint16_t valor) {
+void Memoria::escreverWord(uint16_t endereco, uint16_t valor, OrigemAcesso origem) {
 
-    escreverByte(endereco, valor & 0xFF);
+    escreverByte(endereco, valor & 0xFF, origem);
 
-    escreverByte(static_cast<uint16_t>(endereco + 1), valor >> 8);
+    escreverByte(static_cast<uint16_t>(endereco + 1), valor >> 8, origem);
 }
 
 void Memoria::conectarTimer(Timer &timerCompartilhado) {
@@ -144,5 +161,18 @@ void Memoria::conectarTimer(Timer &timerCompartilhado) {
 
 }
 
+void Memoria::conectarDMA(DMA &dmaCompartilhada) {
 
+    dma = &dmaCompartilhada;
 
+}
+
+bool Memoria::acessoBloqueado(uint16_t endereco, OrigemAcesso origem) const {
+
+    if(origem != OrigemAcesso::CPU || dma == nullptr || !dma->estaAtiva()) {
+        return false;
+    }
+
+    return endereco < 0xFF80 || endereco > 0xFFFE;
+
+}

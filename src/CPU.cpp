@@ -30,7 +30,7 @@ const Registradores& CPU::getRegistradores() const {
 
 uint8_t CPU::buscarByte() {
 
-    uint8_t valor = memoria->lerByte(registradores.pc);
+    uint8_t valor = memoria->lerByte(registradores.pc, OrigemAcesso::CPU);
 
     if (haltBug) {
         haltBug = false;
@@ -362,7 +362,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 12;
 
         case 0x02:
-            memoria->escreverByte(registradores.getBC(), registradores.a);
+            memoria->escreverByte(registradores.getBC(), registradores.a, OrigemAcesso::CPU);
             return 8;
         
         case 0x06:
@@ -378,7 +378,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco = buscarWord();
 
-            memoria->escreverWord(endereco, registradores.sp);
+            memoria->escreverWord(endereco, registradores.sp, OrigemAcesso::CPU);
 
             return 20;
 
@@ -390,7 +390,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 4;
 
         case 0x0A:
-            registradores.a = memoria->lerByte(registradores.getBC());
+            registradores.a = memoria->lerByte(registradores.getBC(), OrigemAcesso::CPU);
             return 8;
         
         case 0x0E:
@@ -403,7 +403,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return  4;
 
         case 0x12:
-            memoria->escreverByte(registradores.getDE(), registradores.a);
+            memoria->escreverByte(registradores.getDE(), registradores.a, OrigemAcesso::CPU);
             return 8;
 
         case 0x17:
@@ -418,7 +418,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
         }
 
         case 0x1A:
-            registradores.a = memoria->lerByte(registradores.getDE());
+            registradores.a = memoria->lerByte(registradores.getDE(), OrigemAcesso::CPU);
             return 8;
 
         case 0x1F:
@@ -434,7 +434,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco = registradores.getHL();
 
-            memoria->escreverByte(endereco, registradores.a);
+            memoria->escreverByte(endereco, registradores.a, OrigemAcesso::CPU);
 
             registradores.setHL(endereco + 1);
 
@@ -450,7 +450,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco = registradores.getHL();
 
-            registradores.a = memoria->lerByte(endereco);
+            registradores.a = memoria->lerByte(endereco, OrigemAcesso::CPU);
 
             registradores.setHL(endereco + 1);
 
@@ -466,7 +466,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco = registradores.getHL();
 
-            memoria->escreverByte(endereco, registradores.a);
+            memoria->escreverByte(endereco, registradores.a, OrigemAcesso::CPU);
 
             registradores.setHL(endereco - 1);
 
@@ -482,7 +482,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco = registradores.getHL();
 
-            registradores.a = memoria->lerByte(endereco);
+            registradores.a = memoria->lerByte(endereco, OrigemAcesso::CPU);
 
             registradores.setHL(endereco - 1);
             
@@ -507,7 +507,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 4;
         
         case 0x77:
-            memoria->escreverByte(registradores.getHL(), registradores.a);
+            memoria->escreverByte(registradores.getHL(), registradores.a, OrigemAcesso::CPU);
             return 8;
         
         case 0xC3:
@@ -541,14 +541,14 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco = 0xFF00 + buscarByte();
 
-            memoria->escreverByte(endereco, registradores.a);
+            memoria->escreverByte(endereco, registradores.a, OrigemAcesso::CPU);
 
             return 12;
 
         }
 
         case 0xE2: 
-            memoria->escreverByte(0xFF00 + registradores.c, registradores.a);
+            memoria->escreverByte(0xFF00 + registradores.c, registradores.a, OrigemAcesso::CPU);
             return 8;
 
         case 0xE8:
@@ -563,7 +563,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco =  buscarWord();
 
-            memoria->escreverByte(endereco, registradores.a);
+            memoria->escreverByte(endereco, registradores.a, OrigemAcesso::CPU);
 
             return 16;
 
@@ -573,21 +573,21 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
             uint16_t endereco = 0xFF00 + buscarByte();
 
-            registradores.a = memoria->lerByte(endereco);
+            registradores.a = memoria->lerByte(endereco, OrigemAcesso::CPU);
 
             return 12;
 
         }
 
         case 0xF2:
-            registradores.a = memoria->lerByte(0xFF00 + registradores.c);
+            registradores.a = memoria->lerByte(0xFF00 + registradores.c, OrigemAcesso::CPU);
             return 8;
 
         case 0xFA: {
 
             uint16_t endereco = buscarWord();
 
-            registradores.a = memoria->lerByte(endereco);
+            registradores.a = memoria->lerByte(endereco, OrigemAcesso::CPU);
 
             return 16;
 
@@ -683,7 +683,7 @@ uint8_t CPU::lerRegistrador8(uint8_t codigo) {
             return registradores.l;
         
         case 6:
-            return memoria->lerByte(registradores.getHL());
+            return memoria->lerByte(registradores.getHL(), OrigemAcesso::CPU);
 
         case 7:
             return registradores.a;
@@ -725,7 +725,7 @@ void CPU::escreverRegistrador8(uint8_t codigo, uint8_t valor) {
             break;
 
         case 6:
-            memoria->escreverByte(registradores.getHL(), valor);
+            memoria->escreverByte(registradores.getHL(), valor, OrigemAcesso::CPU);
             break;
         
         case 7:
@@ -795,21 +795,21 @@ void CPU::push(uint16_t valor) {
 
     registradores.sp--;
 
-    memoria->escreverByte(registradores.sp, static_cast<uint8_t>(valor >> 8));
+    memoria->escreverByte(registradores.sp, static_cast<uint8_t>(valor >> 8), OrigemAcesso::CPU);
 
     registradores.sp--;
 
-    memoria->escreverByte(registradores.sp, static_cast<uint8_t>(valor & 0xFF));
+    memoria->escreverByte(registradores.sp, static_cast<uint8_t>(valor & 0xFF), OrigemAcesso::CPU);
 
 }
 
 uint16_t CPU::pop() {
 
-    uint8_t low = memoria->lerByte(registradores.sp);
+    uint8_t low = memoria->lerByte(registradores.sp, OrigemAcesso::CPU);
 
     registradores.sp++;
 
-    uint8_t high = memoria->lerByte(registradores.sp);
+    uint8_t high = memoria->lerByte(registradores.sp, OrigemAcesso::CPU);
 
     registradores.sp++;
 
@@ -1248,9 +1248,9 @@ int CPU::executarCB(uint8_t opcode) {
 
 uint8_t CPU::interrupcoesPendentes() {
 
-    uint8_t ie = memoria->lerByte(0xFFFF);
+    uint8_t ie = memoria->lerByte(0xFFFF, OrigemAcesso::Interno);
 
-    uint8_t flags = memoria->lerByte(0xFF0F);
+    uint8_t flags = memoria->lerByte(0xFF0F, OrigemAcesso::Interno);
 
     return ie & flags & 0x1F;
 
@@ -1270,11 +1270,11 @@ int CPU::atenderInterrupcao(uint8_t pendentes) {
         atrasoIME = 0;
         halted = false;
 
-        uint8_t flags = memoria->lerByte(0xFF0F);
+        uint8_t flags = memoria->lerByte(0xFF0F, OrigemAcesso::Interno);
 
         flags &= ~mascara;
 
-        memoria->escreverByte(0xFF0F, flags);
+        memoria->escreverByte(0xFF0F, flags, OrigemAcesso::Interno);
 
         if (haltBug) {
             registradores.pc--;

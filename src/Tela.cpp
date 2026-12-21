@@ -1,54 +1,115 @@
-#include <SDL3/SDL.h>
+#include <iostream>
+#include <limits>
 
 #include "Tela.hpp"
 
 Tela::~Tela() {
 
-    if (janela != nullptr) {
+    finalizar();
+
+}
+
+bool Tela::inicializar(int escala) {
+
+    if (escala <= 0 || escala > std::numeric_limits<int>::max() / LARGURA) {
+        return SDL_SetError("Escala da janela inválida.");
+    }
+
+    finalizar();
+
+    if(!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+        std::cerr << SDL_GetError() << "\n";
+        return false;
+    }
+
+    videoInicializado = true;
+
+    if(!SDL_CreateWindowAndRenderer(
+        "Emulador de Game Boy",
+        LARGURA * escala,
+        ALTURA * escala,
+        SDL_WINDOW_RESIZABLE,
+        &janela,
+        &renderizador
+    )) {
+        std::cerr << SDL_GetError() << "\n";
+        finalizar();
+        return false;
+    }
+
+
+    textura = SDL_CreateTexture(
+        renderizador, 
+        SDL_PIXELFORMAT_ARGB8888,
+        SDL_TEXTUREACCESS_STREAMING,
+        LARGURA,
+        ALTURA
+    );
+
+    if(!textura) {
+        std::cerr << SDL_GetError() << "\n";
+        finalizar();
+        return false;
+    }
+
+    if (!SDL_SetTextureScaleMode(textura, SDL_SCALEMODE_NEAREST) ||
+        !SDL_SetRenderLogicalPresentation(renderizador, LARGURA, ALTURA,
+                                          SDL_LOGICAL_PRESENTATION_INTEGER_SCALE)) {
+        std::cerr << SDL_GetError() << "\n";
+        finalizar();
+        return false;
+    }
+
+    return true;
+
+}
+
+bool Tela::renderizar(const uint8_t *framebuffer) {
+
+
+    if(!textura || !framebuffer) {
+        return SDL_SetError("Tela ou buffer de imagem indisponível.");
+    }
+
+    for(int i = 0; i < LARGURA * ALTURA; i++) {
+        pixels[i] = PALETA[framebuffer[i] & 0x03];
+    }
+
+    return SDL_UpdateTexture(textura, nullptr, pixels.data(), LARGURA * sizeof(uint32_t)) &&
+           SDL_RenderClear(renderizador) &&
+           SDL_RenderTexture(renderizador, textura, nullptr, nullptr) &&
+           SDL_RenderPresent(renderizador);
+
+}
+
+void Tela::finalizar() {
+
+    if(textura) {
+        SDL_DestroyTexture(textura);
+        textura = nullptr;
+    }
+
+    if(renderizador) {
+        SDL_DestroyRenderer(renderizador);
+        renderizador = nullptr;
+    }
+
+    if(janela) {
         SDL_DestroyWindow(janela);
+        janela = nullptr;
     }
 
-    SDL_Quit();
+    if(videoInicializado) {
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        videoInicializado = false;
+    }
 
 }
 
-bool Tela::inicializar() {
+void Tela::setTitulo(const std::string &titulo) {
 
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        return false;
+    if(janela != nullptr) {
+        SDL_SetWindowTitle(janela, titulo.c_str());
     }
-
-    // Usa a resolução original do Game Boy.
-    janela = SDL_CreateWindow("Emulador Game Boy", 160, 144, 0);
-    if (janela == nullptr) {
-        return false;
-    }
-
-    // Preenche de preto a superfície que a SDL fornece para a janela.
-    SDL_Surface *superficie = SDL_GetWindowSurface(janela);
-    if (superficie == nullptr) {
-        return false;
-    }
-
-    if (!SDL_ClearSurface(superficie, 0, 0, 0, 1)) {
-        return false;
-    }
-
-    return SDL_UpdateWindowSurface(janela);
-
-}
-
-bool Tela::aguardarFechamento() {
-
-    SDL_Event evento;
-
-    // A SDL espera por um evento sem manter o programa em um laço ocupado.
-    while (SDL_WaitEvent(&evento)) {
-        if (evento.type == SDL_EVENT_QUIT) {
-            return true;
-        }
-    }
-
-    return false;
 
 }

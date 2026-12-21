@@ -22,12 +22,6 @@ void CPU::reset() {
 
 }
 
-const Registradores& CPU::getRegistradores() const {
-
-    return registradores;
-
-}
-
 uint8_t CPU::buscarByte() {
 
     uint8_t valor = memoria->lerByte(registradores.pc, OrigemAcesso::CPU);
@@ -126,51 +120,11 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
     if((opcode & 0xC0) == 0x80) {
 
-        uint8_t operacao = (opcode >> 3) & 0x07;
-        
-        uint8_t origem = opcode & 0x07;
-        
+        uint8_t operacao = (opcode >> 3) & 0x07;  
+        uint8_t origem = opcode & 0x07; 
         uint8_t valor = lerRegistrador8(origem);
         
-        switch (operacao) {
-
-            case 0:
-                add8(valor, false);
-                break;
-            
-            case 1:
-                add8(valor, true);
-                break;
-            
-            case 2:
-                sub8(valor, false);
-                break;
-            
-            case 3:
-                sub8(valor, true);
-                break;
-
-            case 4:
-                and8(valor);
-                break;
-            
-            case 5:
-                xor8(valor);
-                break;
-            
-            case 6:
-                or8(valor);
-                break;
-            
-            case 7:
-                cp8(valor);
-                break;
-
-            default:
-                std::cerr << "Nenhuma operacao realizada!!!!!" + std::to_string(operacao);
-                break;
-
-        }
+        executarULA(operacao, valor);
 
         return origem == 6 ? 8 : 4;
 
@@ -178,49 +132,10 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
     if((opcode & 0xC7) == 0xC6) {
 
-        uint8_t operacao = (opcode >> 3) & 0x07;
-        
+        uint8_t operacao = (opcode >> 3) & 0x07; 
         uint8_t valor = buscarByte();
         
-        switch (operacao) {
-
-            case 0:
-                add8(valor, false);
-                break;
-            
-            case 1:
-                add8(valor, true);
-                break;
-            
-            case 2:
-                sub8(valor, false);
-                break;
-            
-            case 3:
-                sub8(valor, true);
-                break;
-
-            case 4:
-                and8(valor);
-                break;
-            
-            case 5:
-                xor8(valor);
-                break;
-            
-            case 6:
-                or8(valor);
-                break;
-            
-            case 7:
-                cp8(valor);
-                break;
-
-            default:
-                std::cerr << "Nenhuma operacao realizada!!!!!" + std::to_string(operacao);
-                break;
-
-        }
+        executarULA(operacao, valor);
 
         return 8;
 
@@ -356,17 +271,9 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
         case 0x00:
             return 4;
-        
-        case 0x01:
-            registradores.setBC(buscarWord());
-            return 12;
 
         case 0x02:
             memoria->escreverByte(registradores.getBC(), registradores.a, OrigemAcesso::CPU);
-            return 8;
-        
-        case 0x06:
-            registradores.b = buscarByte();
             return 8;
         
         case 0x07:
@@ -391,10 +298,6 @@ int CPU::executarInstrucao(uint8_t opcode) {
 
         case 0x0A:
             registradores.a = memoria->lerByte(registradores.getBC(), OrigemAcesso::CPU);
-            return 8;
-        
-        case 0x0E:
-            registradores.c = buscarByte();
             return 8;
 
         case 0x0F:
@@ -425,10 +328,6 @@ int CPU::executarInstrucao(uint8_t opcode) {
             registradores.a = rr(registradores.a);
             registradores.setFlag(Flag::Z, false);
             return 4;
-
-        case 0x21:
-            registradores.setHL(buscarWord());
-            return 12;
 
         case 0x22: {
 
@@ -489,11 +388,7 @@ int CPU::executarInstrucao(uint8_t opcode) {
             return 8;
 
         }
-        
-        case 0x3E:
-            registradores.a = buscarByte();
-            return 8;
-        
+               
         case 0x3F:
             ccf();
             return 4;
@@ -505,10 +400,6 @@ int CPU::executarInstrucao(uint8_t opcode) {
                 halted = true;
             }
             return 4;
-        
-        case 0x77:
-            memoria->escreverByte(registradores.getHL(), registradores.a, OrigemAcesso::CPU);
-            return 8;
         
         case 0xC3:
             registradores.pc = buscarWord();
@@ -1308,5 +1199,48 @@ void CPU::atualizarIME() {
 void CPU::acordar() {
 
     stopped = false;
+
+}
+
+void CPU::executarULA(uint8_t operacao, uint8_t valor) {
+
+    switch (operacao) {
+        case 0: 
+            add8(valor, false); 
+            break;
+
+        case 1: 
+            add8(valor, true);  
+            break;
+
+        case 2: 
+            sub8(valor, false); 
+            break;
+
+        case 3: 
+            sub8(valor, true);  
+            break;
+
+        case 4: 
+            and8(valor);        
+            break;
+
+        case 5: 
+            xor8(valor);        
+            break;
+
+        case 6: 
+            or8(valor);         
+            break;
+
+        case 7: 
+            cp8(valor);         
+            break;
+        
+        default:
+            std::cerr << "Operacao invalida!!!" + std::to_string(operacao);
+        
+    }
+
 
 }

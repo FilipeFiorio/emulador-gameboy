@@ -27,16 +27,6 @@ void PPU::consumirFrame() {
 
 }
 
-void PPU::solicitarInterrupcao(uint8_t mascara) {
-
-    uint8_t flags = memoria->lerByte(0xFF0F, OrigemAcesso::Interno);
-
-    flags |= mascara;
-
-    memoria->escreverByte(0xFF0F, flags, OrigemAcesso::Interno);
-
-}
-
 void PPU::atualizarSTAT() {
 
     bool coincidencia = ly == lyc;
@@ -49,7 +39,7 @@ void PPU::atualizarSTAT() {
     );
 
     if(novoSinal && !sinalSTAT) {
-        solicitarInterrupcao(0x02);
+        memoria->solicitarInterrupcao(0x02);
     }
 
     sinalSTAT = novoSinal;
@@ -70,21 +60,21 @@ void PPU::finalizarLinha() {
 
     ly++;
 
-    if (ly == LINHAS_VISIVEIS) {
+    if (ly == ALTURA) {
         modo = PPUMode::VBlank;
         framePronto = true;
-        solicitarInterrupcao(0x01);
+        memoria->solicitarInterrupcao(0x01);
     } else if (ly == TOTAL_LINHAS) {
         ly = 0;
         modo = PPUMode::OAMScan;
         linhaJanela = 0;
         condicaoVerticalJanela = false;
 
-    } else if (ly < LINHAS_VISIVEIS) {
+    } else if (ly < ALTURA) {
         modo = PPUMode::OAMScan;
     }
 
-    if (ly < LINHAS_VISIVEIS) {
+    if (ly < ALTURA) {
         atualizarCondicaoVerticalJanela();
     }
 
@@ -106,7 +96,7 @@ void PPU::step(int ciclos) {
             continue;
         }
 
-        if(ly >= LINHAS_VISIVEIS) {
+        if(ly >= ALTURA) {
             continue;
         }
 

@@ -29,7 +29,6 @@ private:
     uint8_t selecao = 0x30;
 
     void detectarBorda(uint8_t estadoAnterior);
-    void solicitarInterrupcao();
     
     uint8_t obterEstado() const;
     

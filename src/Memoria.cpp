@@ -2,6 +2,8 @@
 #include "Cartucho.hpp"
 #include "Timer.hpp"
 #include "DMA.hpp"
+#include "PPU.hpp"
+#include "Controle.hpp"
 
 // è preciso calcular o offset, dado que o array começa em 0 entao tiramos do endereço (param) 
 // o endereço incial da região da memoria especializada
@@ -13,6 +15,10 @@ uint8_t Memoria::lerByte(uint16_t endereco, OrigemAcesso origem) const {
 
     if(acessoBloqueado(endereco, origem)) {
         return 0xFF;
+    }
+
+    if (ppu != nullptr && endereco >= 0xFF40 && endereco <= 0xFF4B && endereco != 0xFF46) {
+        return ppu->lerByte(endereco);
     }
 
     if(endereco >= 0xFF04 && endereco <= 0xFF07 && timer != nullptr) {
@@ -54,6 +60,10 @@ uint8_t Memoria::lerByte(uint16_t endereco, OrigemAcesso origem) const {
         return 0xFF;
     }
 
+    if(endereco == 0xFF00 && controle != nullptr) {
+        return controle->lerByte();
+    }
+
     // Espaço de Entrada e saida
     if(endereco <= 0xFF7F) {
         return io[endereco - 0xFF00];
@@ -76,6 +86,11 @@ void Memoria::escreverByte(uint16_t endereco, uint8_t valor, OrigemAcesso origem
     }
 
     if(acessoBloqueado(endereco, origem)) {
+        return;
+    }
+
+    if (ppu != nullptr && endereco >= 0xFF40 && endereco <= 0xFF4B && endereco != 0xFF46) {
+        ppu->escreverByte(endereco, valor);
         return;
     }
 
@@ -123,6 +138,11 @@ void Memoria::escreverByte(uint16_t endereco, uint8_t valor, OrigemAcesso origem
         return;
     }
 
+    if(endereco == 0xFF00 && controle != nullptr) {
+        controle->escreverByte(valor);
+        return;
+    }
+
     // Escrevendo na Enstra de saida
     if(endereco <= 0xFF7F) {
         io[endereco - 0xFF00] = valor;
@@ -137,15 +157,6 @@ void Memoria::escreverByte(uint16_t endereco, uint8_t valor, OrigemAcesso origem
 
     ie = valor;
 
-}
-
-uint16_t Memoria::lerWord(uint16_t endereco, OrigemAcesso origem) const {
-
-    uint8_t low = lerByte(endereco, origem);
-
-    uint8_t high = lerByte(static_cast<uint16_t>(endereco + 1 ), origem);
-
-    return (static_cast<uint16_t>(high) << 8 ) | low;
 }
 
 void Memoria::escreverWord(uint16_t endereco, uint16_t valor, OrigemAcesso origem) {
@@ -169,10 +180,57 @@ void Memoria::conectarDMA(DMA &dmaCompartilhada) {
 
 bool Memoria::acessoBloqueado(uint16_t endereco, OrigemAcesso origem) const {
 
-    if(origem != OrigemAcesso::CPU || dma == nullptr || !dma->estaAtiva()) {
+    if (origem != OrigemAcesso::CPU) {
         return false;
     }
 
-    return endereco < 0xFF80 || endereco > 0xFFFE;
+    if (dma != nullptr && dma->estaAtiva()) {
+
+        bool enderecoHRAM = endereco >= 0xFF80 && endereco <= 0xFFFE;
+
+        if (!enderecoHRAM) {
+            return true;
+        }
+
+    }
+
+
+    if (ppu != nullptr && ppu->lcdHabilitado()) {
+
+        PPUMode modo = ppu->getModo();
+
+        bool enderecoVRAM = endereco >= 0x8000 && endereco <= 0x9FFF;
+        bool enderecoOAM = endereco >= 0xFE00 &&endereco <= 0xFE9F;
+
+        if (enderecoVRAM && modo == PPUMode::Drawing) {
+            return true;
+        }
+
+        if (enderecoOAM && (modo == PPUMode::OAMScan || modo == PPUMode::Drawing)) {
+            return true;
+        }
+
+    }
+
+    return false;
+
+}
+
+void Memoria::conectarPPU(PPU &ppuCompartilhada) {
+
+    ppu = &ppuCompartilhada;
+
+}
+
+void Memoria::conectarControle(Controle &controleCompartilhado) {
+
+    controle = &controleCompartilhado;
+
+}
+
+void Memoria::solicitarInterrupcao(uint8_t mascara) {
+
+    uint8_t flags = lerByte(0xFF0F);
+    escreverByte(0xFF0F, flags | mascara);
 
 }

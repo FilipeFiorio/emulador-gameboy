@@ -41,16 +41,6 @@ void Timer::incrementarTIMA() {
 
 }
 
-void Timer::solicitarInterrupcao() {
-
-    uint8_t flags = memoria->lerByte(0xFF0F, OrigemAcesso::Interno);
-
-    flags |= 0x04;
-
-    memoria->escreverByte(0xFF0F, flags, OrigemAcesso::Interno);
-
-}
-
 void Timer::step(int ciclos) {
 
     for(int i = 0; i < ciclos; i++) {
@@ -64,7 +54,7 @@ void Timer::step(int ciclos) {
             if(atrasoOverflow == 0) {
                 tima = tma;
                 ciclosRecarga = 4;
-                solicitarInterrupcao();
+                memoria->solicitarInterrupcao(0x04);
             }
         }
 

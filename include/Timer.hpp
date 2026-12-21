@@ -19,7 +19,6 @@ private:
 
     Memoria *memoria;
 
-    void solicitarInterrupcao();
     void incrementarTIMA();
     void detectarBorda(bool sinalAnterior);
 

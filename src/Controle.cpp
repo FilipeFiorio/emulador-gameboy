@@ -33,16 +33,6 @@ void Controle::escreverByte(uint8_t valor) {
 
 }
 
-void Controle::solicitarInterrupcao() {
-
-    uint8_t interrupcoes = memoria->lerByte(0xFF0F, OrigemAcesso::Interno);
-
-    interrupcoes |= 0x10;
-
-    memoria->escreverByte(0xFF0F, interrupcoes, OrigemAcesso::Interno);
-
-}
-
 void Controle::detectarBorda(uint8_t estadoAnterior) {
 
     uint8_t estadoAtual = obterEstado();
@@ -50,7 +40,7 @@ void Controle::detectarBorda(uint8_t estadoAnterior) {
     uint8_t bordasDescidas = estadoAnterior & ~estadoAtual & 0x0F;
 
     if(bordasDescidas != 0) {
-        solicitarInterrupcao();
+        memoria->solicitarInterrupcao(0x10);
     }
 
 }

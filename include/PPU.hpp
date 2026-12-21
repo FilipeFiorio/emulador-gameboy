@@ -65,7 +65,6 @@ private:
     bool sinalSTAT = false;
 
     static const int CICLOS_LINHA = 456;
-    static const int LINHAS_VISIVEIS = 144;
     static const int TOTAL_LINHAS = 154;
     static const int FIM_OAM = 80;
     static const int FIM_DRAWING = 252;
@@ -98,7 +97,6 @@ private:
 
     void alterarModo(PPUMode novoModo);
     void atualizarSTAT();
-    void solicitarInterrupcao(uint8_t mascara);
     void finalizarLinha();
 
     uint8_t lerPixelTile(uint16_t enderecoTile, uint8_t x, uint8_t y) const;

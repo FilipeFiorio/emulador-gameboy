@@ -28,23 +28,23 @@ bool Cartucho::carregarROM(const std::string &caminho) {
         return false;
     }
 
-    parserCabecalho();
+    const uint8_t tipoCartucho = rom[0x147];
+    const uint8_t tamanhoRom = rom[0x148];
+    const uint8_t tamanhoRam = rom[0x149];
 
     //identifica se usa algum MBC, 0x00 é ROM only
-    if(cabecalho.tipoCartucho != 0x00) {
+    if(tipoCartucho != 0x00) {
         std::cerr << "Tipo do ROM nao suportado!!!\n";
 
         rom.clear();
-        cabecalho = CabecalhoCartucho{};
 
         return false;
     }
 
-    if(cabecalho.tamanhoRom != 0x00 || cabecalho.tamanhoRam != 0x00 || rom.size() != 0x8000) { 
+    if(tamanhoRom != 0x00 || tamanhoRam != 0x00 || rom.size() != 0x8000) { 
         std::cerr << "Tamanho de ROM ou tamanho de RAM invalido!!!\n";
 
         rom.clear();
-        cabecalho = CabecalhoCartucho{};
 
         return false;
     }
@@ -66,47 +66,8 @@ uint8_t Cartucho::lerByte(uint16_t endereco) const {
     return rom[endereco];
 }
 
-// Retorna o tamanho do vetor privado da ROM.
-std::size_t Cartucho::getTamanho() const {
-
-    return rom.size();
-
-}
-
-// Verifica se o vetor da ROM contém dados.
-bool Cartucho::isCarregado() const {
-
-    return !rom.empty();
-
-}
-
-void Cartucho::parserCabecalho() {
-
-    cabecalho = CabecalhoCartucho{};
-
-    uint16_t fimTitulo = (rom[0x0143] & 0x80) ? 0x0143 : 0x0144;
-
-    for(uint16_t i = 0x0134; i < fimTitulo; i++) {
-        if(rom[i] == 0x00) {
-            break;
-        }
-
-        cabecalho.titulo += static_cast<char>(rom[i]);
-    }
-
-
-    cabecalho.tipoCartucho = rom[0x147];
-    cabecalho.tamanhoRom = rom[0x148];
-    cabecalho.tamanhoRam = rom[0x149];
-    cabecalho.CabecalhoChecksum = rom[0x014D];
-
-}
 
 bool Cartucho::validarChecksum() const {
-
-    if(rom.size() < 0x150) {
-        return false;
-    }
 
     uint8_t checksum = 0;
 

@@ -28,7 +28,6 @@ public:
 
     DMA(Memoria &memoriaCompartilahda) : memoria(&memoriaCompartilahda) {};
 
-    void reset();
     void iniciar(uint8_t valor);
     void step(int ciclos);
 

@@ -3,45 +3,6 @@
 #include "PPU.hpp"
 #include "Memoria.hpp"
 
-void PPU::reset() {
-
-    framebuffer.fill(0);
-
-    linhaJanela = 0;
-    condicaoVerticalJanela = false;
-    indicesBackground.fill(0);
-    
-    lcdc = 0x91;
-    stat = 0;
-
-    scy = 0;
-    scx = 0;
-
-    ly = 0;
-    lyc = 0;
-
-    bgp = 0xFC;
-    obp0 = 0xFF;
-    obp1 = 0xFF;
-
-    wy = 0;
-    wx = 0;
-
-    modo = PPUMode::OAMScan;
-
-    ciclosLinha = 0;
-    framePronto = false;
-    sinalSTAT = false;
-
-    quantidadeSprites = 0;
-    alturaSpritesLinha = 8;
-    spritesLinha.fill(Sprite{});
-
-    atualizarCondicaoVerticalJanela();
-    atualizarSTAT();
-
-}
-
 bool PPU::lcdHabilitado() const {
 
     return (lcdc & 0x80) != 0;

@@ -23,8 +23,6 @@ public:
 
     PPU(Memoria &memoriaCompartilhada) : memoria(&memoriaCompartilhada) {};
 
-    void reset();
-
     void step(int ciclos);
 
     bool lcdHabilitado() const;

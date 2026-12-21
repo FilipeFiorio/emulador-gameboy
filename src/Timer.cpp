@@ -1,19 +1,6 @@
 #include "Timer.hpp"
 #include "Memoria.hpp"
 
-void Timer::reset() {
-
-    contadorInterno = 0;
-
-    tima = 0;
-    tma = 0;
-    tac = 0;
-
-    atrasoOverflow = 0;
-    ciclosRecarga = 0;
-
-}
-
 bool Timer::sinalTimer() const {
 
     if((tac & 0x04) == 0) {
